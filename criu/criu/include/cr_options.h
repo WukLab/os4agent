@@ -285,6 +285,13 @@ struct cr_options {
 		pid_t dumpd_pid;
 		pid_t dumpd_parent_pid;
 		int inflight_fd;
+		bool mnt_fallback;		/* --tfork-mnt-fallback: in a plain dump,
+						 * resolve files a tfork clone's restore
+						 * mapped pre-pivot (host-side mount ids)
+						 * through the same fallbacks as tfork mode,
+						 * without its whole-container requirements.
+						 * For dumping a process subtree from inside
+						 * a clone. */
 	} tfork;
 };
 

@@ -731,6 +731,8 @@ usage:
 	       "  --evasive-devices     use any path to a device file if the original one\n"
 	       "                        is inaccessible\n"
 	       "  --link-remap          allow one to link unlinked files back when possible\n"
+	       "  --tfork-mnt-fallback  dump: resolve files a tfork clone's restore mapped\n"
+	       "                        through a host-side mount (a subtree dumped inside a clone)\n"
 	       "  --ghost-limit size    limit max size of deleted file contents inside image\n"
 	       "  --ghost-fiemap        enable dumping of deleted files using fiemap\n"
 	       "  --action-script FILE  add an external action script\n"

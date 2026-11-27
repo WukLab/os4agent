@@ -724,6 +724,7 @@ int parse_options(int argc, char **argv, bool *usage_error, bool *has_exec_cmd, 
 		{ "tfork-snap-mounts", required_argument, 0, 1109 },
 		{ "tfork-dumpd-parent", required_argument, 0, 1110 },
 		{ "tfork-full-memcopy", no_argument, 0, 1111 },
+		{ "tfork-mnt-fallback", no_argument, 0, 1112 },
 		{},
 	};
 
@@ -1246,6 +1247,9 @@ int parse_options(int argc, char **argv, bool *usage_error, bool *has_exec_cmd, 
 		}
 		case 1111:
 			opts.tfork.full_memcopy = true;
+			break;
+		case 1112:
+			opts.tfork.mnt_fallback = true;
 			break;
 		case 'V':
 			pr_msg("Version: %s\n", CRIU_VERSION);

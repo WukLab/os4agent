@@ -1884,7 +1884,7 @@ int dump_one_reg_file(int lfd, u32 id, const struct fd_parms *p)
 				"canonical path from restored mntns\n",
 				p->mnt_id, p->fd, link->name + 1);
 			stateless_dev = true;
-		} else if (opts.tfork.active) {
+		} else if (opts.tfork.active || opts.tfork.mnt_fallback) {
 
 			struct mount_info *fb;
 			bool path_rewritten = false;
