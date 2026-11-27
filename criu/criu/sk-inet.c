@@ -1056,6 +1056,15 @@ int inet_bind(int sk, struct inet_sk_info *ii)
 	}
 
 	if (bind(sk, (struct sockaddr *)&addr, addr_size) == -1) {
+		/*
+		 * Under --tcp-close, a socket bound to an address of the dumped
+		 * netns that this one lacks (a clone's own IP) is left unbound,
+		 * as its connections are not carried over anyway.
+		 */
+		if (opts.tcp_close && errno == EADDRNOTAVAIL) {
+			pr_warn("inet: --tcp-close: address of socket id %d not here, left unbound\n", ii->ie->id);
+			return 0;
+		}
 		pr_perror("Can't bind inet socket (id %d)", ii->ie->id);
 		return -1;
 	}
