@@ -161,6 +161,7 @@ extern int prepare_fds(struct pstree_item *me);
 extern int prepare_fd_pid(struct pstree_item *me);
 extern int prepare_files(void);
 extern int restore_fs(struct pstree_item *);
+extern bool fs_dead_procfs_dir(struct file_desc *d);
 extern int prepare_fs_pid(struct pstree_item *);
 extern int set_fd_flags(int fd, int flags);
 

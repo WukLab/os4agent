@@ -240,6 +240,7 @@ struct task_restore_args {
 #endif
 	int lsm_type;
 	int child_subreaper;
+	bool dead_procfs_root; /* root is an exited process's /proc/<pid>/fdinfo: see restore_fs() */
 	int membarrier_registration_mask;
 	bool has_clone3_set_tid;
 	bool tfork_active;

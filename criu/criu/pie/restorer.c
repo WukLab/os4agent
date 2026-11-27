@@ -1479,6 +1479,51 @@ static int wait_helpers(struct task_restore_args *task_args)
 	return 0;
 }
 
+#ifndef __WCLONE
+#define __WCLONE 0x80000000
+#endif
+
+/*
+ * Chromium's sandbox root (see restore_fs()): an empty directory, the fdinfo of a process that has
+ * exited. Made as Chromium makes it: a child sharing our fs_struct (CLONE_FS) chroots into its own
+ * fdinfo and exits. Called once every task and thread is restored (CR_STATE_RESTORE is over), so the
+ * child's pids, the next free ones in each of our pid namespaces, can't be ones CRIU still has to
+ * give out. A fork-style child (no CLONE_VM): it runs on its own copy of our stack, so nothing it
+ * does can disturb us; no exit signal, so nothing reaches our SIGCHLD handling. Its exit code says
+ * which step failed.
+ */
+static int restore_dead_procfs_root(void)
+{
+#ifdef __NR_chroot
+	int status = 0;
+	long pid, w;
+
+	pid = sys_clone(CLONE_FS, NULL, NULL, NULL, 0);
+	if (pid == 0) {
+		if (sys_chroot("/proc/self/fdinfo/"))
+			sys_exit(1);
+		if (sys_chdir("/"))
+			sys_exit(2);
+		sys_exit(0);
+	}
+	if (pid < 0) {
+		pr_err("Can't clone a helper for the procfs root: %ld\n", pid);
+		return -1;
+	}
+	w = sys_wait4(pid, &status, __WCLONE, NULL);
+	if (w != pid || status) {
+		pr_err("The procfs root helper %ld failed: wait4 %ld, status %d (exit 1: chroot, 2: chdir)\n",
+		       pid, w, status);
+		return -1;
+	}
+	pr_info("%ld: root is again an exited process's fdinfo directory\n", sys_getpid());
+	return 0;
+#else
+	pr_err("Can't make a procfs root: no chroot in the restorer on this architecture\n");
+	return -1;
+#endif
+}
+
 static int wait_zombies(struct task_restore_args *task_args)
 {
 	int i;
@@ -2578,6 +2623,9 @@ tfork_skip_page_restore:
 	if (args->tfork_active)
 		pr_debug("tfork: leader wait_zombies done pid=%d tid=%ld comm=%s\n",
 			args->t->pid, sys_getpid(), args->comm);
+
+	if (args->dead_procfs_root && restore_dead_procfs_root() < 0)
+		goto core_restore_end;
 
 	ksigfillset(&to_block);
 	ret = sys_sigprocmask(SIG_SETMASK, &to_block, NULL, sizeof(k_rtsigset_t));

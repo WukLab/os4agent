@@ -1,4 +1,5 @@
 #include <unistd.h>
+#include <ctype.h>
 #include <fcntl.h>
 #include <errno.h>
 
@@ -1370,6 +1371,35 @@ static int fchroot(int fd)
 	return chroot(".");
 }
 
+/*
+ * A root or cwd that is the fdinfo directory of a process that has exited: Chromium's sandbox
+ * (sandbox::Credentials::DropFileSystemAccess) clones a child with CLONE_FS that chroots into
+ * /proc/self/fdinfo/ and exits, leaving the zygote's root an empty directory nothing can be opened
+ * in (its renderers inherit it). The dump records it as /proc/<that pid>/fdinfo, which on restore
+ * is gone or another process's. Such a root is made again the same way, by the restorer
+ * (restore_dead_procfs_root in pie/restorer.c), once every task and thread exists: the helper takes
+ * the next free pid in each of the task's pid namespaces, which could otherwise be an id CRIU is
+ * about to give a thread of another task.
+ */
+bool fs_dead_procfs_dir(struct file_desc *d)
+{
+	const char *p;
+
+	if (!d || !d->ops || d->ops->type != FD_TYPES__REG)
+		return false;
+	p = container_of(d, struct reg_file_info, d)->path;
+	while (*p == '/')
+		p++;
+	if (strncmp(p, "proc/", 5))
+		return false;
+	p += 5;
+	if (!isdigit(*p))
+		return false;
+	while (isdigit(*p))
+		p++;
+	return !strcmp(p, "/fdinfo") || !strcmp(p, "/fdinfo/");
+}
+
 static int need_chroot(int saved_root)
 {
 	struct stat saved_root_stat, cur_root_stat;
@@ -1399,27 +1429,29 @@ int restore_fs(struct pstree_item *me)
 	int dd_root = -1, dd_cwd = -1, ret, err = -1;
 	struct rst_info *ri = rsti(me);
 	bool do_chroot = true;
+	bool dead_root = fs_dead_procfs_dir(ri->root), dead_cwd = fs_dead_procfs_dir(ri->cwd);
 
 	if (ri->fs_restored) {
 		pr_debug("restore_fs: already done early (pre-userns-swap), skipping\n");
 		return 0;
 	}
 
-	if (ri->root_fd >= 0 && ri->cwd_fd >= 0) {
-		dd_root = ri->root_fd;
-		dd_cwd = ri->cwd_fd;
-		ri->root_fd = -1;
-		ri->cwd_fd = -1;
-	} else {
+	/* opened early (restore_one_alive_task) unless a dead procfs dir, which is made, not opened */
+	dd_root = ri->root_fd;
+	dd_cwd = ri->cwd_fd;
+	ri->root_fd = -1;
+	ri->cwd_fd = -1;
+	if (dd_root < 0 && !dead_root) {
 		dd_root = open_reg_fd(ri->root);
 		if (dd_root < 0) {
 			pr_err("Can't open root\n");
 			goto out;
 		}
+	}
+	if (dd_cwd < 0 && !dead_cwd) {
 		dd_cwd = open_reg_fd(ri->cwd);
 		if (dd_cwd < 0) {
 			pr_err("Can't open cwd\n");
-			close(dd_root);
 			goto out;
 		}
 	}
@@ -1429,14 +1461,16 @@ int restore_fs(struct pstree_item *me)
 	 * sufficient privileges, therefore only do it if the process
 	 * is actually chrooted.
 	 */
-	if (opts.unprivileged)
+	if (opts.unprivileged && !dead_root)
 		do_chroot = need_chroot(dd_root);
 
 	/*
 	 * Now do chroot/chdir. Chroot goes first as it calls chdir into
 	 * dd_root so we'd need to fix chdir after it anyway.
 	 */
-	if (do_chroot) {
+	if (dead_root) {
+		pr_info("Root is an exited process's fdinfo directory (Chromium's sandbox): made by the restorer\n");
+	} else if (do_chroot) {
 		ret = fchroot(dd_root);
 		if (ret < 0) {
 			pr_perror("Can't change root");
@@ -1444,10 +1478,16 @@ int restore_fs(struct pstree_item *me)
 		}
 	}
 
-	ret = fchdir(dd_cwd);
-	if (ret < 0) {
-		pr_perror("Can't change cwd");
-		goto out;
+	if (dead_cwd) {
+		/* the restorer's helper does chdir("/") in the new root, as Chromium's own helper did */
+		if (!dead_root)
+			pr_warn("cwd is an exited process's fdinfo directory but root isn't; left as it is\n");
+	} else {
+		ret = fchdir(dd_cwd);
+		if (ret < 0) {
+			pr_perror("Can't change cwd");
+			goto out;
+		}
 	}
 
 	if (ri->has_umask) {

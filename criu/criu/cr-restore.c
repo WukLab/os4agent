@@ -857,6 +857,8 @@ static int prepare_proc_misc(struct pstree_item *item, TaskCoreEntry *tc, struct
 	if (tc->has_child_subreaper)
 		args->child_subreaper = tc->child_subreaper;
 
+	args->dead_procfs_root = fs_dead_procfs_dir(rsti(item)->root);
+
 	if (tc->has_membarrier_registration_mask)
 		args->membarrier_registration_mask = tc->membarrier_registration_mask;
 
@@ -1122,15 +1124,17 @@ static int restore_one_alive_task(struct pstree_item *item, CoreEntry *core)
 
 	ri = rsti(current);
 
-	ri->root_fd = open_reg_fd(ri->root);
-	if (ri->root_fd < 0) {
+	/* a dead procfs dir (Chromium's sandbox root) isn't opened: restore_fs makes one */
+	ri->root_fd = fs_dead_procfs_dir(ri->root) ? -1 : open_reg_fd(ri->root);
+	if (ri->root_fd < 0 && !fs_dead_procfs_dir(ri->root)) {
 		pr_perror("Can't open root");
 		return -1;
 	}
-	ri->cwd_fd = open_reg_fd(ri->cwd);
-	if (ri->cwd_fd < 0) {
+	ri->cwd_fd = fs_dead_procfs_dir(ri->cwd) ? -1 : open_reg_fd(ri->cwd);
+	if (ri->cwd_fd < 0 && !fs_dead_procfs_dir(ri->cwd)) {
 		pr_perror("Can't open cwd");
-		close(ri->root_fd);
+		if (ri->root_fd >= 0)
+			close(ri->root_fd);
 		ri->root_fd = -1;
 		return -1;
 	}
