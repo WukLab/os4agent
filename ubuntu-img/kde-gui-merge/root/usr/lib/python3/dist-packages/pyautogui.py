@@ -2,7 +2,7 @@
 
 It drives /usr/local/bin/kwin-input, which injects input through KWin's
 org_kde_kwin_fake_input protocol. It has the same surface as the xdotool
-shim in ~/os4agent/ubuntu-img, so pyautogui call strings built by the
+shim of os4agent's ubuntu-img/kde, so pyautogui call strings built by the
 OSWorld bench keep working unchanged.
 
 Input goes to KWin, which routes it to whatever window is under the
@@ -10,8 +10,9 @@ pointer or focused, Wayland or Xwayland. Coordinates are KWin's global
 logical coordinates; at scale 1 they equal screenshot pixels
 (desktop-screenshot).
 
-Runtime: run as the desktop user (abc) or root inside the container. The
-defaults are WAYLAND_DISPLAY=wayland-0 and XDG_RUNTIME_DIR=/config/.XDG.
+Runtime: run as the desktop user (abc) or root inside the container.
+kwin-input talks to KWin at GM_KWIN_DISPLAY (default wayland-0), whatever
+WAYLAND_DISPLAY says, in XDG_RUNTIME_DIR (default /config/.XDG).
 
 gui-merge lock (gm-lockd). When GM_LOCK_APP is set (e.g. "libreoffice"):
   - Every input call is bracketed by begin/end requests to the coordinator at

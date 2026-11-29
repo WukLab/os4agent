@@ -8,8 +8,8 @@
 # On top of that: the task apps.
 #
 # Built FROM the published image so upstream stays untouched and easy to
-# bump. Compare ~/os4agent/ubuntu-img (Plasma 5 / X11 on Ubuntu 24.04),
-# whose app recipes this reuses.
+# bump. Compare ../kde (Plasma 5 / X11 on Ubuntu 24.04), whose app recipes
+# this reuses.
 
 # ---- build stage: agent tools ----
 # grim 1.5: Ubuntu 26.04 ships grim 1.4, which only speaks wlr-screencopy.
@@ -17,7 +17,8 @@
 #   supports from 1.5. See desktop-screenshot.
 # kwin-input: xdotool replacement; injects pointer/keyboard input through
 #   KWin's org_kde_kwin_fake_input. See src/kwin-input.c and the pyautogui shim.
-# wl-switch: the per-app Wayland connection switch (hand-off); see src/wl-switch.c.
+# wl-switch: a per-app Wayland connection switch; see src/wl-switch.c. Built in, but
+#   gui-merge's tools hand apps off with wl-keeper.
 FROM docker.io/library/ubuntu:26.04 AS tools
 RUN \
   apt-get update && \
@@ -149,8 +150,9 @@ COPY --from=tools /usr/share/plasma-wayland-protocols /usr/share/gm-wayland-prot
 # Session: run plasmashell and kded6 through gm-respawn (restart on crash, as
 #   systemd does in real Plasma). Upstream ends the whole session when
 #   plasmashell exits, and both exit when KWin crashes.
-# Session bus: also listening at /config/.XDG/bus (/etc/gm/session-bus.conf), so
-#   the other desktop's gm-dbus-route can reach it through the runtime-dir mount.
+# Session bus: also listening at /config/.XDG/bus (/etc/gm/session-bus.conf), its
+#   first address, the same on every desktop: a shared app's routers moved with CRIU
+#   (Path A) reconnect to the new desktop's bus there.
 RUN \
   GIMP_VERSION=$(dpkg-query -W -f='${Version}' gimp | sed 's/-.*//') && \
   printf '%s\n' \
@@ -184,7 +186,9 @@ RUN \
 #                              gm-pair-launch (the shared apps' launchers);
 #                              agent fencing: gm-lock, gm-dbus-gate, gm-uno-gate, gm-agent-sandbox
 #                              (start the container with --security-opt unmask=/proc/* so the
-#                              sandbox can have its own pid namespace)
+#                              sandbox can have its own pid namespace);
+#                              gm-spawnd/gm-run (/custom-cont-init.d/40-gm-spawnd: long-lived
+#                              processes started inside the session's tree, as tfork needs)
 #   /etc/gm/session-bus.conf   session bus config (also listens at /config/.XDG/bus)
 #   pyautogui.py               Wayland pyautogui shim over kwin-input
 #   LibreOffice .xcd, Thunderbird prefs, /custom-cont-init.d/*: first-run suppression, desktop icons
@@ -201,7 +205,7 @@ RUN cd /usr/local/bin && for f in *.py; do [ -e "${f%.py}" ] || ln -s "$f" "${f%
 #                       NOPASSWD rule corrupted (without it, the start restores the rule);
 #   abc out of sudo     so polkit doesn't take abc for an administrator: pkexec would want root's
 #                       password, and root's is locked; su as well.
-# abc keeps its password, which then gives nothing beyond abc. gm-fork-merge refuses a desktop
-# whose user can still become root through sudo.
+# abc keeps its password, which then gives nothing beyond abc. gui-merge's tools/gm-fork-merge.py
+# refuses a desktop whose user can still become root through sudo.
 ENV DISABLE_SUDO=true
 RUN gpasswd -d abc sudo && ! id -nG abc | tr ' ' '\n' | grep -qx sudo

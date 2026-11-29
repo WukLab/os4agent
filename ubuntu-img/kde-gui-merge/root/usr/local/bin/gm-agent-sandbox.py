@@ -34,7 +34,7 @@ is unset.
 
 The command is bracketed by gm-lockd's run/run_end, so it waits while a
 desktop is being forked (gm-lock freeze); unless GM_AGENT_BRACKETED is set:
-gm-agent-exec on the host already waited, before entering the container
+gui-merge's gm-agent-exec.py on the host already waited, before entering the container
 (a podman exec'd process waiting inside would itself break the fork).
 --no-net also unshares the network.
 """

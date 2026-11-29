@@ -264,7 +264,8 @@ def a11y_address(timeout=60):
 
 def agent(conf):
     apps = {c["name"]: SharedApp(c) for c in conf.get("apps", [])}
-    rules = [f"--app-tree={a.flag}=*gm-shared-app {n} *" for n, a in apps.items()]
+    # its process tree: gm-shared-app NAME (the image's link), or gm-shared-app.py NAME (run from the source)
+    rules = [f"--app-tree={a.flag}=*gm-shared-app{ext} {n} *" for n, a in apps.items() for ext in ("", ".py")]
     Helper("gate-session", tool("gm-dbus-gate") + ["--listen", os.path.join(RUN, "gate-session.sock"),
                                                    "--bus", os.environ["DBUS_SESSION_BUS_ADDRESS"], *rules])
     a11y = a11y_address()

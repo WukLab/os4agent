@@ -24,8 +24,9 @@ kwin_wayland_wrapper (and wl-restart) do:
     output.
 
 Clients that reconnect survive a KWin restart. That means Qt >= 6.6 with
-QT_WAYLAND_RECONNECT=1: plasmashell, LibreOffice, KDE apps. X11 apps still
-die with Xwayland.
+QT_WAYLAND_RECONNECT=1: LibreOffice, kded6, KDE apps (plasmashell opts out;
+gm-respawn restarts it), and any app behind wl-keeper. X11 apps still die
+with Xwayland.
 
 The environment (WAYLAND_DISPLAY=wayland-1, i.e. Selkies' compositor, which
 KWin nests in) comes from startwm_wayland.sh.

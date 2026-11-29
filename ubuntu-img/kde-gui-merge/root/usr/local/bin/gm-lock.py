@@ -6,10 +6,12 @@
   gm-lock release APP [--as human|agent]
   gm-lock observe APP     record the current epoch as "what the agent last saw"
                           (the pyautogui shim does this in screenshot())
-  gm-lock freeze | thaw   hold all agent work while a desktop is forked (host only)
+  gm-lock freeze | thaw   hold all agent work while a desktop is forked (refused on the
+                          agent's socket)
 
-The socket comes from GM_LOCK_SOCKET (default /gm-lock/lockd.sock). The exit
-status is 0 if the request succeeded; 3 if the app is held by someone else.
+The socket comes from GM_LOCK_SOCKET (default /gm-lock/lockd.sock); --as
+defaults to GM_LOCK_WHO, else agent. The exit status is 0 if the request
+succeeded, 3 if the app is held by someone else, 1 otherwise.
 The JSON reply is printed on stdout.
 """
 import argparse

@@ -4,12 +4,11 @@
 #
 # CRIU: Electron's bundled libuv opens io_uring fds, which CRIU can't dump.
 # UV_USE_IO_URING=0 plus the feature flag cover the paths that honour them.
-# The reliable lever is still host sysctl kernel.io_uring_disabled=2. See
-# ~/os4agent end2end-checkpoints/VSCODE_DUMP_RESTORE.md.
+# The reliable lever is still host sysctl kernel.io_uring_disabled=2.
 #
 # Wayland: in PIXELFLUX_WAYLAND mode, run native Wayland, the same as
 # upstream's wrapped-chromium. Electron cannot reconnect to a new
-# compositor, so VS Code is not hand-off capable either way.
+# compositor by itself; behind wl-keeper it can be handed off.
 #
 export UV_USE_IO_URING=0
 if [ "${PIXELFLUX_WAYLAND,,}" == "true" ]; then

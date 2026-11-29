@@ -4,10 +4,12 @@
 Screenshot of the KWin workspace (or the active window) via
 org.kde.KWin.ScreenShot2.
 
-- Works headless with no GPU. Spectacle hangs in this container: it stalls
-  initialising EGL with no GPU.
-- Needs KWIN_WAYLAND_NO_PERMISSION_CHECKS=1, which upstream's
-  startwm_wayland.sh exports.
+- Needs a GPU: KWin 6.6 renders screenshots through EGL, so without one
+  (QPainter compositing) every request is cancelled, and Spectacle hangs the
+  same way. Without a GPU, use desktop-screenshot.
+- KWin lets it call ScreenShot2 because the image sets
+  KWIN_SCREENSHOT_NO_PERMISSION_CHECKS=1 (KWIN_WAYLAND_NO_PERMISSION_CHECKS
+  doesn't cover this interface).
 - Run it inside the Plasma session (same DBUS_SESSION_BUS_ADDRESS).
 - Writes PNG with the standard library only.
 """

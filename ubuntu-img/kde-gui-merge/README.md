@@ -103,7 +103,7 @@ into a desktop must belong to it.
   it.
   - The launcher waits for `wayland-1` to accept connections again before restarting KWin.
     Meanwhile it keeps `wayland-0` open, so reconnecting Qt apps wait instead of failing.
-  - `gm-respawn` backs off (1–10 s) instead of giving up after a few failures.
+  - `gm-respawn` backs off (1–10 s) and gives up only after 30 short-lived failures in a row.
   - `check/selkies-outage.sh` kills Selkies (`kill -9`, and held down for 10 s and 30 s): the same
     LibreOffice process survives each time, with an unchanged session bus, and its document takes
     typing after every outage.

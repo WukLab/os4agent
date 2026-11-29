@@ -18,7 +18,7 @@ Starts, as its own children:
     they hold drops (UPower, logind);
   - COMMAND, with WAYLAND_DISPLAY, DBUS_SESSION_BUS_ADDRESS,
     AT_SPI_BUS_ADDRESS and DBUS_SYSTEM_BUS_ADDRESS pointing at them.
-It waits for COMMAND and then stops the other two.
+It waits for COMMAND and then stops the keeper and the routers.
 
 Before it starts them, a socket left at one of their paths by an earlier run that was killed
 (SIGKILL, a crash: nothing removed it) is removed, if nothing listens on it (/proc/net/unix).
@@ -27,9 +27,9 @@ find nobody there (VLC, Konsole and the like then exit at start). A socket somet
 is left as it is.
 
 One tree is what Path A needs: CRIU dumps the app together with its keeper
-and router (gm-shared-app is the subtree root). After a restore on another
-desktop, the keeper re-attaches to that desktop's KWin, and the router
-reconnects to that desktop's bus. The app needs no reconnect code of its own.
+and routers (gm-shared-app is the subtree root). After a restore on another
+desktop, the keeper re-attaches to that desktop's KWin, and the routers
+reconnect to that desktop's buses. The app needs no reconnect code of its own.
 Start it with gm-run so the tree is inside the container's process tree.
 """
 import argparse

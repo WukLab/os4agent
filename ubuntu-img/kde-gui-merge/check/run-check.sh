@@ -1,12 +1,12 @@
 #!/bin/bash
 # Host-side smoke test for localhost/gui-merge-webtop:kde.
 #   ./check/run-check.sh            start container, launch every app, screenshot
-# Results: check/out/ (next to this script) (screenshots, inside.log, per-app logs)
+# Results: check/out/, next to this script (screenshots, inside.log, per-app logs)
 set -u
 cd "$(dirname "$0")"
 NAME=gm-webtop-check
 IMG=${IMG:-localhost/gui-merge-webtop:kde}
-podman unshare rm -rf out && mkdir -p out && chmod 777 out   # abc (container uid 1000) writes here under rootless podman
+podman unshare rm -rf out && mkdir -p out && chmod 777 out   # abc (uid 911 in the container) writes here under rootless podman
 podman rm -f $NAME >/dev/null 2>&1
 podman run -d --name $NAME -p 13000:3000 -p 13001:3001 --shm-size=1g \
     -e SELKIES_MANUAL_WIDTH=1280 -e SELKIES_MANUAL_HEIGHT=800 \
