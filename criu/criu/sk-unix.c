@@ -1012,6 +1012,7 @@ struct unix_sk_info {
 struct scm_fle {
 	struct list_head l;
 	struct fdinfo_list_entry *fle;
+	int *fdp; /* the file's number in its packet (SCM_RIGHTS), see rehome_scms() */
 };
 
 #define USK_PAIR_MASTER	  0x1
@@ -1158,6 +1159,7 @@ int unix_note_scm_rights(int id_for, uint32_t *file_ids, int *fds, int n_ids)
 
 		list_add_tail(&sfle->l, &ui->scm_fles);
 		fds[i] = sfle->fle->fe->fd;
+		sfle->fdp = &fds[i];
 	}
 
 	return 0;
@@ -2267,6 +2269,36 @@ int add_fake_unix_queuers(void)
 	return 0;
 }
 
+/*
+ * The files a queuer's packets carry (SCM_RIGHTS) were noted by prepare_scms()
+ * for the task restoring the queuer, before the post-prepare callbacks ran.
+ * When interconnected_pair() then has another task restore the queuer (both
+ * ends of a pair, and both queues, in one task), the files must be that task's
+ * too, and the packets must carry their numbers there: else sendmsg() passes
+ * numbers from another task's table, and fails with EBADF.
+ */
+static int rehome_scms(struct unix_sk_info *queuer, struct pstree_item *task)
+{
+	struct scm_fle *sf;
+
+	list_for_each_entry(sf, &queuer->scm_fles, l) {
+		struct fdinfo_list_entry *fle;
+
+		if (sf->fle->task == task)
+			continue;
+		pr_info("scm: file %#x for %#x moves to %d(%d)\n", sf->fle->desc->id, queuer->ue->id, realpid(task),
+			localpid(task));
+		fle = get_fle_for_task(sf->fle->desc, task, false);
+		if (!fle) {
+			pr_err("Can't request new fle for scm\n");
+			return -1;
+		}
+		sf->fle = fle;
+		*sf->fdp = fle->fe->fd;
+	}
+	return 0;
+}
+
 /* This function is called from post prepare only */
 static int interconnected_pair(struct unix_sk_info *ui, struct unix_sk_info *peer)
 {
@@ -2289,6 +2321,10 @@ static int interconnected_pair(struct unix_sk_info *ui, struct unix_sk_info *pee
 	 * it has permissions on ui, so it has permissions on peer.
 	 */
 	if (fle->task != fle_peer->task && !get_fle_for_task(&peer->d, fle->task, true))
+		return -1;
+
+	/* fle->task restores both queues now (post_open_interconnected_master()) */
+	if (rehome_scms(ui, fle->task) || rehome_scms(peer, fle->task))
 		return -1;
 
 	return 0;
