@@ -1,0 +1,3 @@
+# check/run-check.sh's output, written by each run
+check/out*/
+__pycache__/

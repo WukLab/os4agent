@@ -1,0 +1,23 @@
+#!/usr/bin/with-contenv bash
+# First-run suppression that has to live in the user's profile.
+# /config is a VOLUME, so this runs at every container start; existing files are left alone.
+# (LibreOffice, Thunderbird and GIMP get image-wide defaults instead; see the Dockerfile.)
+
+# VS Code has no system-wide settings file. Skip the 2026 sign-in onboarding,
+# the welcome page, AI/Copilot prompts, update checks and tips.
+S=/config/.config/Code/User/settings.json
+if [ ! -f "$S" ]; then
+  mkdir -p "$(dirname "$S")"
+  cat > "$S" <<'EOF'
+{
+  "workbench.welcomePage.experimentalOnboarding": false,
+  "workbench.startupEditor": "none",
+  "chat.disableAIFeatures": true,
+  "update.mode": "none",
+  "telemetry.telemetryLevel": "off",
+  "workbench.tips.enabled": false,
+  "extensions.ignoreRecommendations": true
+}
+EOF
+  chown -R abc:abc /config/.config/Code
+fi

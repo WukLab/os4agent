@@ -1,0 +1,18 @@
+#!/bin/bash
+#
+# wrapped-thunderbird: Thunderbird launcher.
+#
+# CRIU: this disables the Mozilla child-process sandboxes, so children don't
+# unshare(CLONE_NEWUSER) into a nested userns chain that CRIU mishandles.
+# See ~/os4agent end2end-checkpoints/THUNDERBIRD_DUMP_RESTORE.md. Lab only.
+#
+# Wayland: upstream's startwm_wayland.sh exports MOZ_ENABLE_WAYLAND=0, so
+# Thunderbird runs on Xwayland (:1). Either way it cannot reconnect to a new
+# compositor.
+#
+export MOZ_DISABLE_CONTENT_SANDBOX=1
+export MOZ_DISABLE_RDD_SANDBOX=1
+export MOZ_DISABLE_GMP_SANDBOX=1
+export MOZ_DISABLE_SOCKET_PROCESS_SANDBOX=1
+export MOZ_DISABLE_UTILITY_SANDBOX=1
+exec /usr/bin/thunderbird "$@"

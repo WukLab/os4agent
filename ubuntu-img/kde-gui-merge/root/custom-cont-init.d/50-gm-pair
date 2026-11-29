@@ -1,0 +1,6 @@
+#!/usr/bin/with-contenv bash
+# Wire this desktop into an agent/human pair when gm-pair started it as one
+# (GM_ROLE=agent|human, /etc/gm/pair/pair.json): launcher overrides for the
+# shared apps, and gm-pair-session in the session's autostart. Undone on a
+# plain start. See /usr/local/bin/gm-pair-setup.
+python3 /usr/local/bin/gm-pair-setup

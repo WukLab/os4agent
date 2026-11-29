@@ -1,0 +1,32 @@
+#!/usr/bin/with-contenv bash
+# KWin window rules: map LibreOffice windows to the right desktop file (taskbar
+# icon, grouping) by title, whatever app_id they send.
+#
+# Why: LibreOffice (kf6/qt6 backend) gives each window its app_id by changing
+# Qt's app-wide QGuiApplication::desktopFileName just while that window is
+# created (libreoffice-writer, -calc, ...). When Qt re-creates the window after
+# a compositor reconnect (hand-off, KWin restart), QWaylandWindow::initWindow
+# re-reads that global, which by then is "libreoffice-startcenter". KWin then
+# shows a generic icon. Seen in the WAYLAND_DEBUG trace:
+#   set_app_id("libreoffice-writer") before, ("libreoffice-startcenter") after.
+#
+# Coexists with upstream's clipboard rule: same General/count + rules bookkeeping.
+F=/config/.config/kwinrulesrc
+mkdir -p /config/.config
+kw() { kwriteconfig6 --file "$F" "$@"; }
+kr() { kreadconfig6 --file "$F" "$@"; }
+for m in writer:Writer calc:Calc impress:Impress draw:Draw math:Math base:Base; do
+  mod=${m%%:*} name=${m##*:} id=gm-libreoffice-${m%%:*}
+  grep -q "^\[$id\]" "$F" 2>/dev/null && continue
+  kw --group "$id" --key Description "gui-merge: LibreOffice $name icon after reconnect"
+  kw --group "$id" --key wmclass "libreoffice"
+  kw --group "$id" --key wmclassmatch 2                 # substring
+  kw --group "$id" --key title "LibreOffice $name\$"
+  kw --group "$id" --key titlematch 3                   # regex
+  kw --group "$id" --key desktopfile "libreoffice-$mod"
+  kw --group "$id" --key desktopfilerule 2              # force
+  rules=$(kr --group General --key rules)
+  kw --group General --key rules "${rules:+$rules,}$id"
+  kw --group General --key count "$(( $(kr --group General --key count --default 0) + 1 ))"
+done
+chown abc:abc "$F"

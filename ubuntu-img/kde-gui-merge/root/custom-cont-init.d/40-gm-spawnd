@@ -1,0 +1,12 @@
+#!/usr/bin/with-contenv bash
+# Start gm-spawnd with the Plasma session (upstream's startwm_wayland.sh runs
+# ~/.config/autostart/*.desktop entries inside the session). That puts it,
+# and everything it spawns, inside the container's process tree. That is
+# required for tfork; see /usr/local/bin/gm-spawnd.
+F=/config/.config/autostart/gm-spawnd.desktop
+if [ ! -f "$F" ]; then
+  mkdir -p "$(dirname "$F")"
+  printf '%s\n' '[Desktop Entry]' 'Type=Application' 'Name=gm-spawnd' \
+    'Exec=/usr/local/bin/gm-spawnd' 'X-KDE-AutostartScript=true' 'NoDisplay=true' > "$F"
+  chown -R abc:abc /config/.config/autostart
+fi

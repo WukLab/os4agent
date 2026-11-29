@@ -1,0 +1,15 @@
+#!/usr/bin/with-contenv bash
+# Seed /config/Desktop with app launchers (mimics a common Ubuntu VM layout).
+# /config is a VOLUME, so this runs at every container start instead of at build time.
+mkdir -p /config/Desktop
+for app in chromium code com.microsoft.VSCode org.kde.dolphin gimp org.gimp.GIMP org.kde.konsole \
+           libreoffice-calc libreoffice-impress libreoffice-writer \
+           org.kde.kwrite systemsettings thunderbird; do
+  src="/usr/share/applications/${app}.desktop"
+  dst="/config/Desktop/${app}.desktop"
+  if [ -f "$src" ] && [ ! -f "$dst" ]; then
+    cp "$src" "$dst"
+    chmod +x "$dst"
+  fi
+done
+chown -R abc:abc /config/Desktop

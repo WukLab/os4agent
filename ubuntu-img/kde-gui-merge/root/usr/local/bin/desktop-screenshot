@@ -1,0 +1,15 @@
+#!/bin/bash
+#
+# desktop-screenshot OUT.png [grim options]
+#
+# Screenshot of the desktop exactly as the web viewer sees it, taken from
+# Selkies' own compositor. That compositor is wayland-1; KWin runs nested
+# inside it and gives apps wayland-0. It uses grim >= 1.5
+# (ext-image-copy-capture-v1).
+#
+# Works without a GPU, unlike KWin's ScreenShot2 / Spectacle, which need EGL.
+# Run as the desktop user (abc). The resolution is Selkies' current one: the
+# browser size, or SELKIES_MANUAL_WIDTH/HEIGHT when set.
+#
+export XDG_RUNTIME_DIR=${XDG_RUNTIME_DIR:-/config/.XDG}
+exec env WAYLAND_DISPLAY="${SELKIES_WAYLAND_DISPLAY:-wayland-1}" /usr/local/bin/grim "$@"
